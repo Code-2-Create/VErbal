@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Letter number drill</title>
+<meta name="claude:search" content="A practice drill for coding-decoding verbal reasoning questions. A letter appears and you type its position in the alphabet, such as A is 1 and B is 2, with score, streak and average time.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;--bg:#e9eef6;--card:#fff;--ink:#17213a;--mute:#5a6580;--line:#c5cede;--blue:#2447c5;--good:#12784a;--bad:#b3261e}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#111829;--card:#1b2439;--ink:#eef2fb;--mute:#a4aec7;--line:#34405c;--blue:#8fa8ff;--good:#5fd39b;--bad:#ff8a80}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#111829;--card:#1b2439;--ink:#eef2fb;--mute:#a4aec7;--line:#34405c;--blue:#8fa8ff;--good:#5fd39b;--bad:#ff8a80}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:26rem;margin:auto;padding:1.5rem 1rem;text-align:center}
+h1{font-size:1.4rem;margin:0}
+p{color:var(--mute);margin:.25rem 0 1rem}
+.tile{background:var(--card);border:2px solid var(--line);border-radius:1rem;font:700 9rem/1.4 Georgia,serif;color:var(--blue)}
+input,button{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:.6rem;padding:.6rem}
+input{width:100%;margin-top:.75rem;text-align:center;font-size:2rem}
+input:focus,button:focus-visible{outline:3px solid var(--blue)}
+#msg{min-height:1.6em;margin:.75rem 0;font-weight:600}
+.stats{display:flex;justify-content:space-around;margin-bottom:1rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Letter number drill</h1>
+<p>Type the letter’s place in the alphabet (A = 1, Z = 26).</p>
+<div class="tile" id="letter" aria-live="polite"></div>
+<input id="ans" inputmode="numeric" autocomplete="off" maxlength="2" aria-label="Your answer">
+<div id="msg" role="status"></div>
+<div class="stats"><span id="score"></span><span id="streak"></span><span id="avg"></span></div>
+<button id="reset">Start over</button>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let n=0,right=0,total=0,streak=0,time=0,start,locked=false,timer,bag=[];
+function draw(){
+  if(!bag.length){
+    bag=Array.from({length:26},(_,i)=>i+1);
+    for(let i=25;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}
+    if(bag[25]===n)[bag[0],bag[25]]=[bag[25],bag[0]];
+  }
+  return bag.pop();
+}
+function next(){
+  n=draw();$('letter').textContent=String.fromCharCode(64+n);
+  $('ans').value='';$('msg').textContent='';locked=false;start=Date.now();$('ans').focus();
+}
+function stats(){
+  $('score').textContent='Score '+right+'/'+total;
+  $('streak').textContent='Streak '+streak;
+  $('avg').textContent='Avg '+(total?(time/total/1000).toFixed(1):'0.0')+' s';
+}
+function check(v){
+  locked=true;total++;time+=Date.now()-start;
+  const ok=Number(v)===n;
+  if(ok){right++;streak++}else streak=0;
+  $('msg').textContent=ok?'Correct':$('letter').textContent+' is '+n+', not '+v;
+  $('msg').style.color=ok?'var(--good)':'var(--bad)';
+  stats();timer=setTimeout(next,ok?400:1600);
+}
+$('ans').addEventListener('input',e=>{
+  if(locked)return;
+  const v=e.target.value=e.target.value.replace(/\D/g,'');
+  if(v&&(Number(v)===n||v.length===2||(!String(n).startsWith(v)&&v!=='1'&&v!=='2')))check(v);
+});
+$('ans').addEventListener('keydown',e=>{if(e.key==='Enter'&&!locked&&e.target.value)check(e.target.value)});
+$('reset').onclick=()=>{clearTimeout(timer);right=total=streak=time=0;bag=[];stats();next()};
+stats();next();
+</script>
+</body>
+</html>
