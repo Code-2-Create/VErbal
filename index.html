@@ -35,27 +35,27 @@ input:focus,button:focus-visible{outline:3px solid var(--blue)}
 <script>
 const $=id=>document.getElementById(id);
 let n=0,right=0,total=0,streak=0,time=0,start,locked=false,timer,bag=[];
-function draw(){
-  if(!bag.length){
-    bag=Array.from({length:26},(_,i)=>i+1);
-    for(let i=25;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}
-    if(bag[25]===n)[bag[0],bag[25]]=[bag[25],bag[0]];
-  }
-  return bag.pop();
+function fill(){
+  bag=Array.from({length:26},(_,i)=>i+1);
+  for(let i=25;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}
 }
 function next(){
-  n=draw();$('letter').textContent=String.fromCharCode(64+n);
+  if(!bag.length){
+    locked=true;$('letter').textContent='✓';$('ans').value='';$('ans').disabled=true;
+    $('msg').textContent='All 26 answered correctly. Press Start over to practise again.';return;
+  }
+  n=bag.shift();$('ans').disabled=false;$('letter').textContent=String.fromCharCode(64+n);
   $('ans').value='';$('msg').textContent='';locked=false;start=Date.now();$('ans').focus();
 }
 function stats(){
-  $('score').textContent='Score '+right+'/'+total;
+  $('score').textContent='Score '+right+'/'+total+', '+(26-right)+' left';
   $('streak').textContent='Streak '+streak;
   $('avg').textContent='Avg '+(total?(time/total/1000).toFixed(1):'0.0')+' s';
 }
 function check(v){
   locked=true;total++;time+=Date.now()-start;
   const ok=Number(v)===n;
-  if(ok){right++;streak++}else streak=0;
+  if(ok){right++;streak++}else{streak=0;bag.splice(Math.min(3,bag.length),0,n)}
   $('msg').textContent=ok?'Correct':$('letter').textContent+' is '+n+', not '+v;
   $('msg').style.color=ok?'var(--good)':'var(--bad)';
   stats();timer=setTimeout(next,ok?400:1600);
@@ -66,8 +66,8 @@ $('ans').addEventListener('input',e=>{
   if(v&&(Number(v)===n||v.length===2||(!String(n).startsWith(v)&&v!=='1'&&v!=='2')))check(v);
 });
 $('ans').addEventListener('keydown',e=>{if(e.key==='Enter'&&!locked&&e.target.value)check(e.target.value)});
-$('reset').onclick=()=>{clearTimeout(timer);right=total=streak=time=0;bag=[];stats();next()};
-stats();next();
+$('reset').onclick=()=>{clearTimeout(timer);right=total=streak=time=0;fill();stats();next()};
+fill();stats();next();
 </script>
 </body>
 </html>
